@@ -8,7 +8,7 @@ class Server
     {
         if (args.Length == 0)
         {
-            Console.WriteLine("Usage: dotnet run <users|topups|server>");
+            Console.WriteLine("Usage: dotnet run <users|topups|server> [<user_id>]");
             return;
         }
 
@@ -19,7 +19,21 @@ class Server
                 break;
 
             case "topups":
-                Topups();
+                if (args.Length == 1)
+                {
+                    Topups();
+                }
+                else
+                {
+                    if (int.TryParse(args[1], out int userId))
+                    {
+                        Topups(userId);
+                    }
+                    else
+                    {
+                        Console.WriteLine("Invalid user ID. Usage: dotnet run topups [<user_id>]");
+                    }
+                }
                 break;
 
             case "server":
@@ -61,7 +75,25 @@ class Server
         var topups = dbManager.GetTopupRecords();
         foreach (var topup in topups)
         {
-            Console.WriteLine($"ID: {topup.Id}, UserID: {topup.UserId}, Amount: {topup.Amount}, Timestamp: {topup.Timestamp}");
+            Console.WriteLine($"ID: {topup.Id}, UserID: {topup.UserId}, TransactionID: {topup.TransactionId}, Amount: {topup.Amount}, Timestamp: {topup.Timestamp}");
+        }
+    }
+
+    private static void Topups(int userId)
+    {
+        Logger.LogInfo(LogCategory.Database, $"Fetching topup records for user {userId} from database");
+
+        DatabaseManager dbManager = new("telefon.db");
+        try {
+            var topups = dbManager.GetTopupRecordsForUser(userId);
+
+            foreach (var topup in topups)
+            {
+                Console.WriteLine($"ID: {topup.Id}, UserID: {topup.UserId}, TransactionID: {topup.TransactionId}, Amount: {topup.Amount}, Timestamp: {topup.Timestamp}");
+            }
+        } catch (Exception) {
+            Console.WriteLine($"User with ID {userId} not found.");
+            return;
         }
     }
 }

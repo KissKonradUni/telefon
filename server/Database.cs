@@ -13,6 +13,7 @@ public class TopupRecord
 {
     public required int Id { get; set; }
     public required int UserId { get; set; }
+    public required string TransactionId { get; set; }
     public required string Amount { get; set; }
     public required DateTime Timestamp { get; set; }
 }
@@ -75,6 +76,7 @@ class DatabaseManager
             CREATE TABLE IF NOT EXISTS TopupRecords (
                 Id INTEGER PRIMARY KEY AUTOINCREMENT,
                 UserId INTEGER NOT NULL,
+                TransactionId TEXT NOT NULL,
                 Amount TEXT NOT NULL,
                 Timestamp TEXT NOT NULL,
                 FOREIGN KEY(UserId) REFERENCES Users(Id)
@@ -143,7 +145,7 @@ class DatabaseManager
     }
     */
 
-    public void TopUp(int userId, int amount)
+    public void TopUp(int userId, int amount, string transactionId)
     {
         using var connection = new SqliteConnection(connectionString);
         connection.Open();
@@ -169,8 +171,9 @@ class DatabaseManager
         // Insert topup record
         var insertCommand = connection.CreateCommand();
         insertCommand.Transaction = transaction;
-        insertCommand.CommandText = "INSERT INTO TopupRecords (UserId, Amount, Timestamp) VALUES (@userId, @amount, @timestamp);";
+        insertCommand.CommandText = "INSERT INTO TopupRecords (UserId, Amount, TransactionId, Timestamp) VALUES (@userId, @amount, @transactionId, @timestamp);";
         insertCommand.Parameters.AddWithValue("@userId", userId);
+        insertCommand.Parameters.AddWithValue("@transactionId", transactionId);
         insertCommand.Parameters.AddWithValue("@amount", amount);
         insertCommand.Parameters.AddWithValue("@timestamp", DateTime.Now.ToString("o"));
         insertCommand.ExecuteNonQuery();
@@ -204,7 +207,7 @@ class DatabaseManager
         connection.Open();
 
         var command = connection.CreateCommand();
-        command.CommandText = "SELECT Id, UserId, Amount, Timestamp FROM TopupRecords;";
+        command.CommandText = "SELECT Id, UserId, TransactionId, Amount, Timestamp FROM TopupRecords;";
 
         using var reader = command.ExecuteReader();
         while (reader.Read())
@@ -213,8 +216,32 @@ class DatabaseManager
             {
                 Id = reader.GetInt32(0),
                 UserId = reader.GetInt32(1),
-                Amount = reader.GetString(2),
-                Timestamp = DateTime.Parse(reader.GetString(3))
+                TransactionId = reader.GetString(2),
+                Amount = reader.GetString(3),
+                Timestamp = DateTime.Parse(reader.GetString(4))
+            };
+        }
+    }
+
+    public IEnumerable<TopupRecord> GetTopupRecordsForUser(int userId)
+    {
+        using var connection = new SqliteConnection(connectionString);
+        connection.Open();
+
+        var command = connection.CreateCommand();
+        command.CommandText = "SELECT Id, UserId, TransactionId, Amount, Timestamp FROM TopupRecords WHERE UserId = @userId;";
+        command.Parameters.AddWithValue("@userId", userId);
+
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            yield return new TopupRecord
+            {
+                Id = reader.GetInt32(0),
+                UserId = reader.GetInt32(1),
+                TransactionId = reader.GetString(2),
+                Amount = reader.GetString(3),
+                Timestamp = DateTime.Parse(reader.GetString(4))
             };
         }
     }

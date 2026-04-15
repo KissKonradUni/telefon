@@ -26,9 +26,11 @@ class BusinessLogic(DatabaseManager dbManager)
     private readonly DatabaseManager dbManager = dbManager;
     private static readonly string[] validAmounts = ["3000", "5000", "10000", "15000"];
 
-    public void HandleTopUpRequest(TcpClient client)
+    public void HandleTopUpRequest(TcpClient client, TimeSpan timeout)
     {
         NetworkStream stream = client.GetStream();
+        stream.ReadTimeout = (int)timeout.TotalMilliseconds;
+        stream.WriteTimeout = (int)timeout.TotalMilliseconds;
         string request = stream.ReadString();
 
         // Kezdés
@@ -83,7 +85,7 @@ class BusinessLogic(DatabaseManager dbManager)
         }
 
         try {
-            dbManager.TopUp(userId, int.Parse(parts[3]));
+            dbManager.TopUp(userId, int.Parse(parts[3]), transactionId);
             stream.SendString("OK");
         } catch (Exception ex) {
             stream.SendString($"ERROR \"Server error during topup.\"");
