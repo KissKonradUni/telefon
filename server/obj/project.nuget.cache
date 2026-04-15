@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "dgSpecHash": "C4V1zgHEAV8/tblqLaGw82wXldw6YR2/UzY7OBUO/Rhm8BtWjbcsY0y9Tl3WAuHxFGvGVgGc0RTjXrFtfBfsZA==",
+  "success": true,
+  "projectFilePath": "/mnt/data/programming/csharp/telefon/telefon.csproj",
+  "expectedPackageFiles": [
+    "/home/konrad/.nuget/packages/microsoft.data.sqlite/10.0.6/microsoft.data.sqlite.10.0.6.nupkg.sha512",
+    "/home/konrad/.nuget/packages/microsoft.data.sqlite.core/10.0.6/microsoft.data.sqlite.core.10.0.6.nupkg.sha512",
+    "/home/konrad/.nuget/packages/sqlitepclraw.bundle_e_sqlite3/2.1.11/sqlitepclraw.bundle_e_sqlite3.2.1.11.nupkg.sha512",
+    "/home/konrad/.nuget/packages/sqlitepclraw.core/2.1.11/sqlitepclraw.core.2.1.11.nupkg.sha512",
+    "/home/konrad/.nuget/packages/sqlitepclraw.lib.e_sqlite3/2.1.11/sqlitepclraw.lib.e_sqlite3.2.1.11.nupkg.sha512",
+    "/home/konrad/.nuget/packages/sqlitepclraw.provider.e_sqlite3/2.1.11/sqlitepclraw.provider.e_sqlite3.2.1.11.nupkg.sha512",
+    "/home/konrad/.nuget/packages/system.memory/4.5.3/system.memory.4.5.3.nupkg.sha512",
+    "/home/konrad/.nuget/packages/microsoft.aspnetcore.app.ref/8.0.25/microsoft.aspnetcore.app.ref.8.0.25.nupkg.sha512"
+  ],
+  "logs": []
+}

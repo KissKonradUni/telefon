@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "dgSpecHash": "LgZQ+sj66Yw91+XB8ap6VspjfxpJvsubzYe5Aewj3bdKe+OWbpdKu9MqamdfM4k674vkAG0wQwNpcCpT9/Scig==",
+  "success": true,
+  "projectFilePath": "/mnt/data/programming/csharp/telefon/client/client.csproj",
+  "expectedPackageFiles": [
+    "/home/konrad/.nuget/packages/microsoft.aspnetcore.app.ref/8.0.25/microsoft.aspnetcore.app.ref.8.0.25.nupkg.sha512"
+  ],
+  "logs": []
+}
