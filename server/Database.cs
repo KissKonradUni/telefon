@@ -29,18 +29,16 @@ class DatabaseManager
         if (RequiresMigration())
         {
             MigrateDatabase();
-        }
 
-        if (useDummyData)
-        {
-            foreach (var user in DummyData.Users)
+            if (useDummyData)
             {
-                AddUser(user);
+                foreach (var user in DummyData.Users)
+                {
+                    AddUser(user);
+                }
+                Logger.LogInfo(LogCategory.Database, "Dummy data inserted into database");
             }
-            Logger.LogInfo(LogCategory.Database, "Dummy data inserted into database");
         }
-
-
     }
 
     private bool RequiresMigration()
@@ -48,11 +46,15 @@ class DatabaseManager
         using var connection = new SqliteConnection(connectionString);
         connection.Open();
 
-        var command = connection.CreateCommand();
-        command.CommandText = "SELECT name FROM sqlite_master WHERE type='table' AND name='Users';";
-
-        using var reader = command.ExecuteReader();
-        return !reader.Read(); 
+        try {
+            var command = connection.CreateCommand();
+            command.CommandText = "SELECT * FROM Users LIMIT 1;";
+        
+            using var reader = command.ExecuteReader();
+            return !reader.Read(); 
+        } catch (SqliteException) {
+            return true; // Table doesn't exist, migration needed
+        }
     }
 
     private void MigrateDatabase()
@@ -94,6 +96,39 @@ class DatabaseManager
         command.ExecuteNonQuery();
     }
 
+    public User GetUserByPhone(string phone)
+    {
+        using var connection = new SqliteConnection(connectionString);
+        connection.Open();
+
+        var command = connection.CreateCommand();
+        command.CommandText = "SELECT Id, PhoneNumber, Balance FROM Users WHERE PhoneNumber = @phone;";
+        command.Parameters.AddWithValue("@phone", phone);
+
+        using var reader = command.ExecuteReader();
+        if (reader.Read())
+        {
+            return new User
+            {
+                Id = reader.GetInt32(0),
+                PhoneNumber = reader.GetString(1),
+                Balance = reader.GetString(2)
+            };
+        }
+        else
+        {
+            throw new Exception("User not found");
+        }
+    }
+
+    // Due to multithreading and transaction ACIDity, we will not use this, and instead create a new method where we:
+    // - Start a transaction
+    // - Read the user's current balance
+    // - Update the user's balance with the new topup amount
+    // - Insert a new topup record with the userId, amount and timestamp
+    // - Commit the transaction
+    // This locks the user's record for the duration of the transaction, preventing race conditions
+    /*
     public void AddTopupRecord(TopupRecord record)
     {
         using var connection = new SqliteConnection(connectionString);
@@ -105,6 +140,42 @@ class DatabaseManager
         command.Parameters.AddWithValue("@amount", record.Amount);
         command.Parameters.AddWithValue("@timestamp", record.Timestamp.ToString("o"));
         command.ExecuteNonQuery();
+    }
+    */
+
+    public void TopUp(int userId, int amount)
+    {
+        using var connection = new SqliteConnection(connectionString);
+        connection.Open();
+
+        using var transaction = connection.BeginTransaction();
+        
+        // Read current balance
+        var readCommand = connection.CreateCommand();
+        readCommand.Transaction = transaction;
+        readCommand.CommandText = "SELECT Balance FROM Users WHERE Id = @userId;";
+        readCommand.Parameters.AddWithValue("@userId", userId);
+        string currentBalance = (string?)readCommand.ExecuteScalar() ?? "0";
+
+        // Update balance
+        int newBalance = int.Parse(currentBalance) + amount;
+        var updateCommand = connection.CreateCommand();
+        updateCommand.Transaction = transaction;
+        updateCommand.CommandText = "UPDATE Users SET Balance = @balance WHERE Id = @userId;";
+        updateCommand.Parameters.AddWithValue("@balance", newBalance.ToString());
+        updateCommand.Parameters.AddWithValue("@userId", userId);
+        updateCommand.ExecuteNonQuery();
+
+        // Insert topup record
+        var insertCommand = connection.CreateCommand();
+        insertCommand.Transaction = transaction;
+        insertCommand.CommandText = "INSERT INTO TopupRecords (UserId, Amount, Timestamp) VALUES (@userId, @amount, @timestamp);";
+        insertCommand.Parameters.AddWithValue("@userId", userId);
+        insertCommand.Parameters.AddWithValue("@amount", amount);
+        insertCommand.Parameters.AddWithValue("@timestamp", DateTime.Now.ToString("o"));
+        insertCommand.ExecuteNonQuery();
+
+        transaction.Commit();
     }
 
     public IEnumerable<User> GetUsers()

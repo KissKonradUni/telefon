@@ -7,3 +7,5 @@ server/obj/Debug/
 server/obj/Release/
 
 server/*.db
+server/*.db-shm
+server/*.db-wal

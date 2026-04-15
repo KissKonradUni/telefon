@@ -35,14 +35,8 @@ class Server
     private static void Start()
     {
         DatabaseManager dbManager = new("telefon.db", useDummyData: true);
-        TCPConnectionHandler tcpHandler = new(1234, (client) =>
-        {
-            NetworkStream stream = client.GetStream();
-            string request = stream.ReadString();
-
-            string response = $"Echo: {request}";
-            stream.SendString(response);
-        });
+        BusinessLogic businessLogic = new(dbManager);
+        TCPConnectionHandler tcpHandler = new(1234, TimeSpan.FromSeconds(15), businessLogic.HandleTopUpRequest);
 
         tcpHandler.Start();
     }

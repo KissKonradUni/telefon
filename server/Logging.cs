@@ -12,8 +12,7 @@ enum LogCategory
     Server,
     Connection,
     Disconnection,
-    Receive,
-    Send,
+    Business,
     Database,
     Error
 }
@@ -36,5 +35,15 @@ class Logger
     public static void LogInfo(LogCategory category, string message)
     {
         Log(LogLevel.Info, category, message);
+    }
+
+    public static void LogWarning(LogCategory category, string message)
+    {
+        Log(LogLevel.Warning, category, message);
+    }
+
+    public static void LogError(LogCategory database, string v)
+    {
+        Log(LogLevel.Error, database, v);
     }
 }
