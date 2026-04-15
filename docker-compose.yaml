@@ -1,0 +1,35 @@
+services:
+  server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    ports:
+      - "1234:1234"
+    working_dir: /data
+    volumes:
+      - ./db-data:/data
+    restart: unless-stopped
+
+  client1:
+    build:
+      context: .
+      dockerfile: client/Dockerfile
+    command: ["stress_test", "server", "1234"]
+    depends_on:
+      - server
+
+  client2:
+    build:
+      context: .
+      dockerfile: client/Dockerfile
+    command: ["stress_test", "server", "1234"]
+    depends_on:
+      - server
+
+  client3:
+    build:
+      context: .
+      dockerfile: client/Dockerfile
+    command: ["stress_test", "server", "1234"]
+    depends_on:
+      - server

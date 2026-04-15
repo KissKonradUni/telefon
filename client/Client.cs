@@ -49,7 +49,16 @@ class Client
 
         if (args[0] == "stress_test")
         {
-            StressTest();
+            string stressAddress = args.Length >= 2 ? args[1] : "localhost";
+            int stressPort;
+            try {
+                stressPort = args.Length >= 3 ? int.Parse(args[2]) : 1234;
+            } catch (Exception) {
+                Console.WriteLine("Invalid port. Must be an integer.");
+                return;
+            }
+
+            StressTest(stressAddress, stressPort);
             return;
         }
 
@@ -178,7 +187,7 @@ class Client
         Console.WriteLine($"Received response: {response}");
     }
 
-    private static void StressTest()
+    private static void StressTest(string address = "localhost", int port = 1234)
     {
         Random rand = new();
         List<Task> tasks = [];
@@ -189,16 +198,16 @@ class Client
                 switch (rand.Next(4))
                 {
                     case 0:
-                        tasks.Add(Task.Run(() => MakeRequest(IncorrectRequest, numbers[rand.Next(numbers.Length)], 3000)));
+                        tasks.Add(Task.Run(() => MakeRequest(IncorrectRequest, numbers[rand.Next(numbers.Length)], 3000, address, port)));
                         break;
                     case 1:
-                        tasks.Add(Task.Run(() => MakeRequest(TimeoutRequest, numbers[rand.Next(numbers.Length)], 3000)));
+                        tasks.Add(Task.Run(() => MakeRequest(TimeoutRequest, numbers[rand.Next(numbers.Length)], 3000, address, port)));
                         break;
                     case 2:
-                        tasks.Add(Task.Run(() => MakeRequest(MishandledTransaction, numbers[rand.Next(numbers.Length)], 3000)));
+                        tasks.Add(Task.Run(() => MakeRequest(MishandledTransaction, numbers[rand.Next(numbers.Length)], 3000, address, port)));
                         break;
                     case 3:
-                        tasks.Add(Task.Run(() => MakeRequest(InvalidAmountRequest, numbers[rand.Next(numbers.Length)], 3000)));
+                        tasks.Add(Task.Run(() => MakeRequest(InvalidAmountRequest, numbers[rand.Next(numbers.Length)], 3000, address, port)));
                         break;
                 }
                 continue;
@@ -206,7 +215,7 @@ class Client
 
             string phoneNumber = numbers[rand.Next(numbers.Length)];
             int amount = new[] {3000, 5000, 10000, 15000}[rand.Next(4)];
-            tasks.Add(Task.Run(() => MakeRequest(CorrectRequest, phoneNumber, amount)));
+            tasks.Add(Task.Run(() => MakeRequest(CorrectRequest, phoneNumber, amount, address, port)));
             Thread.Sleep(rand.Next(50, 200));
         }
         Task.WaitAll([.. tasks]);
