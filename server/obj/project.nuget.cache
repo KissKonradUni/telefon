@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "C4V1zgHEAV8/tblqLaGw82wXldw6YR2/UzY7OBUO/Rhm8BtWjbcsY0y9Tl3WAuHxFGvGVgGc0RTjXrFtfBfsZA==",
+  "dgSpecHash": "na/qxVWiqYo7n+4y8X/my1/EB5WIuEno+3QJzTmqj3dMftLy5OwUxB7gh2ew+Z8K5Q9+Uy0OQUPi9wb6/4bGFg==",
   "success": true,
-  "projectFilePath": "/mnt/data/programming/csharp/telefon/telefon.csproj",
+  "projectFilePath": "/mnt/data/programming/csharp/telefon/server/server.csproj",
   "expectedPackageFiles": [
     "/home/konrad/.nuget/packages/microsoft.data.sqlite/10.0.6/microsoft.data.sqlite.10.0.6.nupkg.sha512",
     "/home/konrad/.nuget/packages/microsoft.data.sqlite.core/10.0.6/microsoft.data.sqlite.core.10.0.6.nupkg.sha512",

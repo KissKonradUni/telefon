@@ -345,11 +345,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "/mnt/data/programming/csharp/telefon/telefon.csproj",
-      "projectName": "telefon",
-      "projectPath": "/mnt/data/programming/csharp/telefon/telefon.csproj",
+      "projectUniqueName": "/mnt/data/programming/csharp/telefon/server/server.csproj",
+      "projectName": "server",
+      "projectPath": "/mnt/data/programming/csharp/telefon/server/server.csproj",
       "packagesPath": "/home/konrad/.nuget/packages/",
-      "outputPath": "/mnt/data/programming/csharp/telefon/obj/",
+      "outputPath": "/mnt/data/programming/csharp/telefon/server/obj/",
       "projectStyle": "PackageReference",
       "configFilePaths": [
         "/home/konrad/.nuget/NuGet/NuGet.Config"

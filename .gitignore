@@ -1,0 +1,9 @@
+client/bin/
+client/obj/Debug/
+client/obj/Release/
+
+server/bin/
+server/obj/Debug/
+server/obj/Release/
+
+server/*.db
