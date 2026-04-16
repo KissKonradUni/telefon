@@ -118,7 +118,6 @@ class BusinessLogic(DatabaseManager dbManager)
         {
             stream.SendString("ERROR \"Invalid transaction ID.\"");
             Logger.LogError(LogCategory.Business, $"Transaction ID mismatch: expected \"{transactionId}\", got \"{parts[1]}\"");
-            Console.WriteLine($"Str length: {parts[1].Length}, expected length: {transactionId.Length}");
             return;
         }
         if (parts[2] != phone)

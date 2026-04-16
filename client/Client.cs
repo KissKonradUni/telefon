@@ -307,7 +307,7 @@ class Client
             }    
 
             var parts = response.Split(' ');
-            if (parts.Length < 2 || parts[0] != "OK")
+            if (parts.Length < 4 || parts[0] != "OK")
             {
                 Console.WriteLine($"Error from server: {response}");
                 break;

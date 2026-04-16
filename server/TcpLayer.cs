@@ -29,6 +29,9 @@ class TCPConnectionHandler(int port, TimeSpan timeout, Action<TcpClient, TimeSpa
         if (!handleTask.IsCompleted) 
         {
             Logger.LogError(LogCategory.Disconnection, $"TCP Client timed out: {client.Client.RemoteEndPoint}");
+            cancellation.Cancel();
+            client.Close();
+            return;
         }
 
         try {
