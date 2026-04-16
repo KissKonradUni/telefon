@@ -1,23 +1,34 @@
 ﻿using System.Net.Sockets;
-
 using Telefon.Shared;
 
+namespace Telefon.Client;
+
 /*
-Kezdés:
+/// Top-up command
+Start:
     TEST <phone>
 
-Válasz:
+Response:
     OK <transaction_id>
-  vagy
+  or
     ERROR "reason"
 
-Feltöltés: (amount is {3000, 5000, 10000, 15000})
+Upload: (amount is {3000, 5000, 10000, 15000})
     COMMIT <transaction_id> <phone> <amount>
 
-Válasz:
+Response:
     OK
-  vagy
+  or
     ERROR "reason"
+
+/// History command
+Start:
+    HISTORY <phone>
+
+Response:
+    OK <transaction_id_1> <amount_1> <timestamp_1>
+    ...
+    END
 */
 
 class Client
@@ -37,7 +48,7 @@ class Client
 
     /*
         USAGE:
-        dotnet run <correct|incorrect|timeout|mishandled|invalid_amount> <phone_number> <amount> [<server_address> <server_port>]
+        dotnet run <correct|incorrect|timeout|mishandled|invalid_amount|history> <phone_number> <amount> [<server_address> <server_port>]
     */
     static void Main(string[] args)
     {
@@ -62,9 +73,35 @@ class Client
             return;
         }
 
+        if (args[0] == "history")
+        {
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Usage: dotnet run history <phone_number> [<server_address> <server_port>]");
+                return;
+            }
+
+            string historyPhoneNumber = args[1];
+            string historyAddress = args.Length >= 3 ? args[2] : "localhost";
+            int historyPort;
+            try {
+                historyPort = args.Length >= 4 ? int.Parse(args[3]) : 1234;
+            } catch (Exception) {
+                Console.WriteLine("Invalid port. Must be an integer.");
+                return;
+            }
+
+            using (TcpClient client = new(historyAddress, historyPort))
+            {
+                NetworkStream stream = client.GetStream();
+                HistoryRequest(stream, historyPhoneNumber);
+            }
+            return;
+        }
+
         if (args.Length < 3)
         {
-            Console.WriteLine("Usage: dotnet run <correct|incorrect|timeout|mishandled|invalid_amount> <phone_number> <amount> [<server_address> <server_port>]");
+            Console.WriteLine("Usage: dotnet run <correct|incorrect|timeout|mishandled|invalid_amount|history> <phone_number> <amount> [<server_address> <server_port>]");
             return;
         }
 
@@ -110,9 +147,14 @@ class Client
 
     private static void CorrectRequest(NetworkStream stream, string phoneNumber, int amount)
     {
-        // Kezdés
-        stream.SendString($"TEST {phoneNumber}");
-        string response = stream.ReadString();
+        // Start
+        stream.SendString(Log($"TEST {phoneNumber}"));
+        string? response = stream.ReadString();
+        if (response == null)
+        {
+            Console.WriteLine("Failed to read response from server, exiting.");
+            return;
+        }
         Console.WriteLine($"Received response: {response}");
 
         if (!response.StartsWith("OK"))
@@ -123,8 +165,8 @@ class Client
 
         string transactionId = response.Split(' ')[1];
 
-        // Feltöltés
-        stream.SendString($"COMMIT {transactionId} {phoneNumber} {amount}");
+        // Upload
+        stream.SendString(Log($"COMMIT {transactionId} {phoneNumber} {amount}"));
         response = stream.ReadString();
         Console.WriteLine($"Received response: {response}");
     }
@@ -132,14 +174,24 @@ class Client
     private static void IncorrectRequest(NetworkStream stream, string phoneNumber, int amount)
     {
         stream.SendString("INVALID REQUEST");
-        string response = stream.ReadString();
+        string? response = stream.ReadString();
+        if (response == null)
+        {
+            Console.WriteLine("Failed to read response from server, exiting.");
+            return;
+        }
         Console.WriteLine($"Received response: {response}");
     }
 
     private static void TimeoutRequest(NetworkStream stream, string phoneNumber, int amount)
     {
-        stream.SendString($"TEST {phoneNumber}");
-        string response = stream.ReadString();
+        stream.SendString(Log($"TEST {phoneNumber}"));
+        string? response = stream.ReadString();
+        if (response == null)
+        {
+            Console.WriteLine("Failed to read response from server, exiting.");
+            return;
+        }
         Console.WriteLine($"Received response: {response}");
 
         Thread.Sleep(TimeSpan.FromSeconds(20));
@@ -147,9 +199,14 @@ class Client
 
     private static void MishandledTransaction(NetworkStream stream, string phoneNumber, int amount)
     {
-        // Kezdés
-        stream.SendString($"TEST {phoneNumber}");
-        string response = stream.ReadString();
+        // Start
+        stream.SendString(Log($"TEST {phoneNumber}"));
+        string? response = stream.ReadString();
+        if (response == null)
+        {
+            Console.WriteLine("Failed to read response from server, exiting.");
+            return;
+        }
         Console.WriteLine($"Received response: {response}");
 
         if (!response.StartsWith("OK"))
@@ -160,17 +217,22 @@ class Client
 
         string transactionId = "INVALID_TRANSACTION_ID";
         
-        // Feltöltés
-        stream.SendString($"COMMIT {transactionId} {phoneNumber} {amount}");
+        // Upload
+        stream.SendString(Log($"COMMIT {transactionId} {phoneNumber} {amount}"));
         response = stream.ReadString();
         Console.WriteLine($"Received response: {response}");
     }
 
     private static void InvalidAmountRequest(NetworkStream stream, string phoneNumber, int amount)
     {
-        // Kezdés
-        stream.SendString($"TEST {phoneNumber}");
-        string response = stream.ReadString();
+        // Start
+        stream.SendString(Log($"TEST {phoneNumber}"));
+        string? response = stream.ReadString();
+        if (response == null)
+        {
+            Console.WriteLine("Failed to read response from server, exiting.");
+            return;
+        }
         Console.WriteLine($"Received response: {response}");
 
         if (!response.StartsWith("OK"))
@@ -181,8 +243,8 @@ class Client
 
         string transactionId = response.Split(' ')[1];
         
-        // Feltöltés
-        stream.SendString($"COMMIT {transactionId} {phoneNumber} 9999");
+        // Upload
+        stream.SendString(Log($"COMMIT {transactionId} {phoneNumber} 9999"));
         response = stream.ReadString();
         Console.WriteLine($"Received response: {response}");
     }
@@ -219,5 +281,46 @@ class Client
             Thread.Sleep(rand.Next(50, 200));
         }
         Task.WaitAll([.. tasks]);
+    }
+
+    private static void HistoryRequest(NetworkStream stream, string phoneNumber)
+    {
+        stream.ReadTimeout = (int)TimeSpan.FromSeconds(15).TotalMilliseconds;
+        stream.WriteTimeout = (int)TimeSpan.FromSeconds(15).TotalMilliseconds;
+
+        stream.SendString(Log($"HISTORY {phoneNumber}"));
+
+        Console.WriteLine($"{"Transaction ID",-40} {"Amount",10} {"Timestamp"}");
+        while (true)
+        {
+            string? response = stream.ReadString();
+            if (response == null)
+            {
+                Console.WriteLine("Failed to read response from server, exiting.");
+                break;
+            }
+
+            if (response == "END")
+            {
+                Console.WriteLine("End of history.");
+                break;
+            }    
+
+            var parts = response.Split(' ');
+            if (parts.Length < 2 || parts[0] != "OK")
+            {
+                Console.WriteLine($"Error from server: {response}");
+                break;
+            }
+
+            Console.WriteLine($"{parts[1],-40} {parts[2],10} {parts[3]}");
+        }
+        
+    }
+
+    private static string Log(string message)
+    {
+        Console.WriteLine($"Sent to server: {message}");
+        return message;
     }
 }

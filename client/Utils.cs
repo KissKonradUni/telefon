@@ -4,20 +4,31 @@ namespace Telefon.Shared;
 
 public static class NetworkStreamExtension
 {
-    public static string ReadString(this NetworkStream stream)
+    public static string? ReadString(this NetworkStream stream)
     {
-        byte[] buffer = new byte[1024];
-        int bytesRead = stream.Read(buffer, 0, buffer.Length);
-        string message = System.Text.Encoding.UTF8.GetString(buffer, 0, bytesRead);
-        //Logger.LogInfo(LogCategory.Receive, $"Received message from TCP client: {message}");
-
-        return message;
+        try {
+            List<byte> data = [];
+            int b;
+            while ((b = stream.ReadByte()) != -1)
+            {
+                if (b == ';') break; // End of message
+                data.Add((byte)b);
+            }
+            string message = System.Text.Encoding.UTF8.GetString(data.ToArray());
+            return message;
+        } catch (Exception ex) {
+            Console.WriteLine($"Error reading from TCP client: {ex.Message}");
+            return null;
+        }
     }
 
     public static void SendString(this NetworkStream stream, string message)
     {
-        byte[] data = System.Text.Encoding.UTF8.GetBytes(message);
-        stream.Write(data, 0, data.Length);
-        //Logger.LogInfo(LogCategory.Send, $"Sent message to TCP client: {message}");
+        try {
+            byte[] data = System.Text.Encoding.UTF8.GetBytes(message + ";");
+            stream.Write(data, 0, data.Length);
+        } catch (Exception ex) {
+            Console.WriteLine($"Error writing to TCP client: {ex.Message}");
+        }
     }
 }

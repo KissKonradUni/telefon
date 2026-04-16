@@ -15,25 +15,29 @@ class TCPConnectionHandler(int port, TimeSpan timeout, Action<TcpClient, TimeSpa
         {
             var client = tcpListener.AcceptTcpClient();
             Logger.LogInfo(LogCategory.Connection, $"TCP Client connected: {client.Client.RemoteEndPoint}");
-            
-            var cancellation = new CancellationTokenSource();
-            var task = Task.Run(() => handleClient(client, timeout), cancellation.Token);
-            TimeoutTask(task, timeout, cancellation, client);
+            RunClientSessionAsync(client, timeout, handleClient);
         }
     }
 
-    private static async void TimeoutTask(Task task, TimeSpan timeout, CancellationTokenSource cancellation, TcpClient client)
+    private static async void RunClientSessionAsync(TcpClient client, TimeSpan timeout, Action<TcpClient, TimeSpan> handleClient)
     {
-        if (await Task.WhenAny(task, Task.Delay(timeout, cancellation.Token)) == task)
+        var cancellation = new CancellationTokenSource();
+        var handleTask = Task.Run(() => handleClient(client, timeout), cancellation.Token);
+
+        await Task.WhenAny(handleTask, Task.Delay(timeout, cancellation.Token));
+
+        if (!handleTask.IsCompleted) 
         {
-            cancellation.Cancel();
-            client.Close();
-            return;
+            Logger.LogError(LogCategory.Disconnection, $"TCP Client timed out: {client.Client.RemoteEndPoint}");
         }
-        else
-        {
-            Logger.LogError(LogCategory.Disconnection, $"TCP Client timed out: {task.Id}");
-            client.Close();
+
+        try {
+            await handleTask;
+        } catch (Exception ex) {
+            Logger.LogError(LogCategory.Business, $"Error handling TCP client: {ex.Message}");
         }
+
+        cancellation.Cancel();
+        client.Close();
     }
 }

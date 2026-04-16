@@ -50,7 +50,7 @@ class Server
     {
         DatabaseManager dbManager = new("telefon.db", useDummyData: true);
         BusinessLogic businessLogic = new(dbManager);
-        TCPConnectionHandler tcpHandler = new(1234, TimeSpan.FromSeconds(15), businessLogic.HandleTopUpRequest);
+        TCPConnectionHandler tcpHandler = new(1234, TimeSpan.FromSeconds(15), businessLogic.HandleRequest);
 
         tcpHandler.Start();
     }
